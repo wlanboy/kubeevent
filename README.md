@@ -1,5 +1,7 @@
-# 📡Kubernetes Event Dashboard
-A lightweight, real‑time dashboard for collecting, storing, searching, and visualizing Kubernetes Events.
+# 📡 Kubernetes Event Dashboard
+
+A lightweight, real‑time dashboard for collecting, storing, searching, and visualizing Kubernetes Events. A FastAPI backend watches the events through the Kubernetes watch API, stores them in a database and streams them to the browser via Server‑Sent Events.
+
 This project provides:
 - A FastAPI backend that watches Kubernetes events, stores them in a database, and exposes REST + SSE endpoints
 - A minimal frontend for live event streaming, searching, filtering, and pagination
