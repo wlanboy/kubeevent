@@ -20,19 +20,19 @@ anyio==4.16.0
     #   starlette
 attrs==26.1.0
     # via aiohttp
-bcrypt==5.0.0
+bcrypt==5.1.0
     # via kubeevents
-certifi==2026.10.23
+certifi==2026.11.20
     # via
     #   kubernetes
     #   requests
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via uvicorn
-durationpy==0.11
+durationpy==0.12
     # via kubernetes
-fastapi==0.163.2
+fastapi==0.168.4
     # via kubeevents
 frozenlist==1.8.0
     # via
@@ -40,18 +40,18 @@ frozenlist==1.8.0
     #   aiosignal
 h11==0.16.0
     # via uvicorn
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   requests
     #   yarl
 jinja2==3.1.6
     # via kubeevents
-kubernetes==37.0.2
+kubernetes==37.0.3
     # via kubeevents
 markupsafe==3.0.4
     # via jinja2
-multidict==7.2.1
+multidict==7.3.0
     # via
     #   aiohttp
     #   yarl
@@ -59,30 +59,30 @@ oauthlib==4.0.1
     # via
     #   kubernetes
     #   requests-oauthlib
-opentelemetry-api==1.45.2
+opentelemetry-api==1.46.2
     # via fastapi
-prometheus-client==0.26.0
+prometheus-client==0.27.0
     # via kubeevents
 propcache==0.5.4
     # via
     #   aiohttp
     #   yarl
-pydantic==2.14.3
+pydantic==2.14.4
     # via
     #   fastapi
     #   kubeevents
     #   kubernetes
     #   pydantic-settings
     #   sqlmodel
-pydantic-core==2.50.4
+pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via kubeevents
 python-dateutil==4.0.0
     # via kubernetes
 python-dotenv==1.2.4
     # via pydantic-settings
-pyyaml==6.0.3
+pyyaml==6.0.5
     # via kubernetes
 requests==2.34.2
     # via
@@ -90,13 +90,13 @@ requests==2.34.2
     #   requests-oauthlib
 requests-oauthlib==2.0.0
     # via kubernetes
-sqlalchemy==2.1.9
+sqlalchemy==2.1.10
     # via
     #   kubeevents
     #   sqlmodel
-sqlmodel==0.0.50
+sqlmodel==0.0.51
     # via kubeevents
-starlette==1.10.0
+starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via
@@ -116,11 +116,11 @@ typing-inspection==0.4.5
     #   pydantic-settings
 tzdata==2026.6
     # via python-dateutil
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   kubernetes
     #   requests
-uvicorn==0.54.0
+uvicorn==0.58.0
     # via kubeevents
 websocket-client==1.9.2
     # via kubernetes
