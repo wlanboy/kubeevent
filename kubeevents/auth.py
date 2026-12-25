@@ -15,8 +15,8 @@ from starlette.datastructures import Headers
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-# Probes und Prometheus-Scrape laufen ohne Zugangsdaten
-PUBLIC_PATHS = frozenset({"/healthz", "/readyz", "/metrics"})
+# Probes, Prometheus-Scrape und Favicon laufen ohne Zugangsdaten
+PUBLIC_PATHS = frozenset({"/healthz", "/readyz", "/metrics", "/favicon.ico", "/static/favicon.svg"})
 
 # Kosten für neu erzeugte Hashes
 BCRYPT_ROUNDS = 12

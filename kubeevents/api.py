@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, generate_latest
 from sqlalchemy import ColumnElement, column, or_, table, text
@@ -42,12 +42,6 @@ STREAM_KEEPALIVE_SECONDS = 15
 STREAM_RETRY_MS = 3000
 # Der Trigramm-Index findet erst Suchbegriffe ab drei Zeichen, kürzere laufen über LIKE
 MIN_FULLTEXT_LENGTH = 3
-
-FAVICON_SVG = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <text y=".9em" font-size="90">☸️</text>
-</svg>
-"""
 
 _fts = table(FTS_TABLE, column("rowid"))
 
@@ -83,14 +77,15 @@ def _text_filter(q: str) -> ColumnElement[bool]:
     )
 
 
+# Browser fragen /favicon.ico auch ohne <link rel="icon"> ab, etwa bei direkt geöffneten API-URLs
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon() -> RedirectResponse:
+    return RedirectResponse("/static/favicon.svg", status_code=301)
+
+
 @router.get("/", include_in_schema=False)
 def index(request: Request) -> Response:
     return templates.TemplateResponse(request, "index.html")
-
-
-@router.get("/favicon.ico", include_in_schema=False)
-async def favicon() -> Response:
-    return Response(content=FAVICON_SVG, media_type="image/svg+xml")
 
 
 @router.get("/metrics", include_in_schema=False)

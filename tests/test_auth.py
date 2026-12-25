@@ -50,9 +50,15 @@ def test_wrong_credentials(auth_client: TestClient, user: str, password: str) ->
     assert auth_client.get("/events/latest", headers=basic(user, password)).status_code == 401
 
 
-@pytest.mark.parametrize("path", ["/healthz", "/readyz", "/metrics"])
+@pytest.mark.parametrize("path", ["/healthz", "/readyz", "/metrics", "/favicon.ico"])
 def test_public_paths(auth_client: TestClient, path: str) -> None:
     assert auth_client.get(path).status_code == 200
+
+
+def test_favicon_redirects_to_svg(auth_client: TestClient) -> None:
+    response = auth_client.get("/favicon.ico")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/svg+xml"
 
 
 def test_auth_disabled_by_default(client: TestClient) -> None:
