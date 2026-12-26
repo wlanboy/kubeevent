@@ -1,0 +1,31 @@
+# kubeevents
+
+> Dashboard that watches Kubernetes events through the watch API, stores them in SQLite and offers search, statistics, a live SSE stream and Prometheus metrics.
+
+One watcher per namespace in `WATCH_NAMESPACES` feeds a queue; a DB worker writes the events in batches to SQLite (`DB_PATH`, default `data/events.db`). An hourly retention job deletes events older than `RETENTION_DAYS` (default 7). The web UI at `/` shows the live stream and the search.
+
+Start locally with `uv run main.py` (port 8001, settings from environment or `.env`), in the container with `uvicorn main:app` on port 5000. The Kubernetes client uses the in-cluster config or the local kubeconfig.
+
+HTTP Basic Auth is active when `BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD_HASH` (bcrypt) are set. `/healthz`, `/readyz`, `/metrics`, `/favicon.ico` and `/llms.txt` stay open.
+
+## API
+
+- `GET /events/latest`: JSON list of the 100 most recently received events (`id`, `uid`, `name`, `namespace`, `reason`, `type`, `message`, `involved_kind`, `involved_name`, `component`, `host`, `first_timestamp`, `last_timestamp`, `count`, `created_at`).
+- `GET /events/search`: paged search. Query parameters `q` (full text, trigram index from 3 characters, shorter terms use LIKE), `type`, `namespace`, `kind`, `since`, `until` (ISO 8601), `page` (from 1), `page_size` (1 to 200, default 20). Returns JSON `{items, total, page, page_size, pages}`.
+- `GET /events/facets`: JSON `{namespaces, kinds}` with the distinct values for the filter dropdowns.
+- `GET /events/stats`: key figures for the last `hours` (1 to 168, default 24), `top` (1 to 50, default 10). Returns JSON with `total`, `by_type`, `namespaces`, top warning namespaces, reasons and objects, and watcher restarts and errors.
+- `GET /events/stream`: Server-Sent Events (`text/event-stream`). Parameter `limit` (1 to 500, default 100). First a `snapshot` event with the latest events, then `append` events with newly stored ones; keep-alive comments every 15 seconds.
+- `GET /healthz`: liveness, JSON `{"status": "ok"}`.
+- `GET /readyz`: readiness, checks the background tasks and the database. 200 with `{"status": "ready"}`, otherwise 503 with `{"status": "error", "details": ...}`.
+- `GET /metrics`: Prometheus metrics (`kubeevents_total`, `kubeevents_type_total`, `kubeevents_namespace_total`, per-object counters for pods, deployments, replicasets, statefulsets, daemonsets, PVCs and nodes, `kubeevents_watch_errors_total`, `kubeevents_watch_restarts_total`). The app drops series without a new event for `METRICS_SERIES_TTL_HOURS`.
+- `GET /llms.txt`: this file as plain text.
+
+## Docs
+
+- [README](https://github.com/wlanboy/kubeevent/blob/main/README.md): features, configuration variables, Basic Auth, local start and Docker build.
+- [.env-example](https://github.com/wlanboy/kubeevent/blob/main/.env-example): all settings with comments.
+- [Helm chart](https://github.com/wlanboy/kubeevent/blob/main/kubeevent-chart/kubeevent-chart.md): deployment with PVC, RBAC, Istio and cert-manager (German).
+
+## Optional
+
+- [Grafana dashboards](https://github.com/wlanboy/kubeevent/blob/main/Grafana_Dashboards/dashboards.md): prebuilt dashboards for the Prometheus metrics (German).

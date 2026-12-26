@@ -79,7 +79,7 @@ the code is in `kubeevents/config.py`.
 | `WATCH_TIMEOUT_SECONDS` | `300` | The API server ends a watch after this time, the watcher reconnects |
 | `LOG_LEVEL` | `INFO` | Log level |
 | `BASIC_AUTH_USER` | | User for HTTP Basic Auth. Auth is active when user and hash are set |
-| `BASIC_AUTH_PASSWORD_HASH` | | bcrypt hash of the password. `/healthz`, `/readyz` and `/metrics` stay open |
+| `BASIC_AUTH_PASSWORD_HASH` | | bcrypt hash of the password. `/healthz`, `/readyz`, `/metrics` and `/llms.txt` stay open |
 | `HOST`, `PORT`, `RELOAD` | `0.0.0.0`, `8001`, `false` | Only used when starting with `uv run main.py` |
 
 ## basic auth
@@ -90,6 +90,7 @@ request with valid credentials and remembers the result in memory.
 ## access ui and metrics
 - http://localhost:8001
 - http://localhost:8001/metrics
+- http://localhost:8001/llms.txt (service description for LLMs, open even with Basic Auth)
 
 
 ## run commands for local debugging in cluster

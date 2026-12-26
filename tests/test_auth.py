@@ -50,7 +50,7 @@ def test_wrong_credentials(auth_client: TestClient, user: str, password: str) ->
     assert auth_client.get("/events/latest", headers=basic(user, password)).status_code == 401
 
 
-@pytest.mark.parametrize("path", ["/healthz", "/readyz", "/metrics", "/favicon.ico"])
+@pytest.mark.parametrize("path", ["/healthz", "/readyz", "/metrics", "/favicon.ico", "/llms.txt"])
 def test_public_paths(auth_client: TestClient, path: str) -> None:
     assert auth_client.get(path).status_code == 200
 

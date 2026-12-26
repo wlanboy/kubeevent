@@ -116,3 +116,11 @@ def test_fulltext_index_follows_deletes(client: TestClient) -> None:
 
     data = client.get("/events/search", params={"q": "restarting"}).json()
     assert data["total"] == 0
+
+
+def test_llms_txt(client: TestClient) -> None:
+    response = client.get("/llms.txt")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/plain; charset=utf-8"
+    assert response.text.startswith("# kubeevents\n")
+    assert "/events/search" in response.text

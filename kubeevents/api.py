@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, generate_latest
 from sqlalchemy import ColumnElement, column, or_, table, text
@@ -32,6 +32,8 @@ from kubeevents.schemas import (
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Liegt im Paket, damit sie auch im Wheel landet
+LLMS_TXT = Path(__file__).resolve().parent / "llms.txt"
 
 router = APIRouter()
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
@@ -81,6 +83,11 @@ def _text_filter(q: str) -> ColumnElement[bool]:
 @router.get("/favicon.ico", include_in_schema=False)
 def favicon() -> RedirectResponse:
     return RedirectResponse("/static/favicon.svg", status_code=301)
+
+
+@router.get("/llms.txt", include_in_schema=False)
+def llms_txt() -> PlainTextResponse:
+    return PlainTextResponse(LLMS_TXT.read_text(encoding="utf-8"), media_type="text/plain; charset=utf-8")
 
 
 @router.get("/", include_in_schema=False)
