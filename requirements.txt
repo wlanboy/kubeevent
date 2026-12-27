@@ -32,7 +32,7 @@ click==8.5.1
     # via uvicorn
 durationpy==0.12
     # via kubernetes
-fastapi==0.168.4
+fastapi==0.168.5
     # via kubeevents
 frozenlist==1.8.0
     # via
@@ -80,7 +80,7 @@ pydantic-settings==2.16.4
     # via kubeevents
 python-dateutil==4.0.0
     # via kubernetes
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via pydantic-settings
 pyyaml==6.0.5
     # via kubernetes
@@ -94,7 +94,7 @@ sqlalchemy==2.1.10
     # via
     #   kubeevents
     #   sqlmodel
-sqlmodel==0.0.51
+sqlmodel==0.0.53
     # via kubeevents
 starlette==1.11.2
     # via fastapi
