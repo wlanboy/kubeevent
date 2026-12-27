@@ -124,3 +124,20 @@ def test_llms_txt(client: TestClient) -> None:
     assert response.headers["content-type"] == "text/plain; charset=utf-8"
     assert response.text.startswith("# kubeevents\n")
     assert "/events/search" in response.text
+
+
+@pytest.mark.parametrize("path", ["/", "/static/app.js", "/static/style.css"])
+def test_no_cache(client: TestClient, path: str) -> None:
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+
+
+def test_static_etag_revalidation(client: TestClient) -> None:
+    etag = client.get("/static/app.js").headers["etag"]
+    assert client.get("/static/app.js", headers={"If-None-Match": etag}).status_code == 304
+
+
+def test_gzip(client: TestClient) -> None:
+    response = client.get("/static/app.js", headers={"Accept-Encoding": "gzip"})
+    assert response.headers["content-encoding"] == "gzip"

@@ -92,7 +92,7 @@ def llms_txt() -> PlainTextResponse:
 
 @router.get("/", include_in_schema=False)
 def index(request: Request) -> Response:
-    return templates.TemplateResponse(request, "index.html")
+    return templates.TemplateResponse(request, "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/metrics", include_in_schema=False)

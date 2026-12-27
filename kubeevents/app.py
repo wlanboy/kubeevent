@@ -8,7 +8,8 @@ from contextlib import asynccontextmanager
 from types import FrameType
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from kubeevents import api, health
@@ -24,6 +25,15 @@ logger = logging.getLogger(__name__)
 
 # So lange warten die Hintergrund-Tasks beim Shutdown, bevor sie abgebrochen werden
 SHUTDOWN_TIMEOUT_SECONDS = 5
+
+
+class RevalidatingStaticFiles(StaticFiles):
+    """StaticFiles mit Cache-Control: no-cache: der Browser fragt per ETag nach, 304 wenn unverändert."""
+
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def configure_logging(level: str) -> None:
@@ -126,7 +136,9 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             BasicAuthMiddleware, username=settings.basic_auth_user, password_hash=settings.basic_auth_password_hash
         )
         logger.info("Basic auth enabled for user %s", settings.basic_auth_user)
-    app.mount("/static", StaticFiles(directory=api.BASE_DIR / "static"), name="static")
+    # Als letzte Middleware die äußerste; text/event-stream (SSE) lässt GZipMiddleware unkomprimiert
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.mount("/static", RevalidatingStaticFiles(directory=api.BASE_DIR / "static"), name="static")
     app.include_router(health.router)
     app.include_router(api.router)
     return app
