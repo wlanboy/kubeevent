@@ -32,7 +32,7 @@ click==8.5.1
     # via uvicorn
 durationpy==0.12
     # via kubernetes
-fastapi==0.168.5
+fastapi==0.169.0
     # via kubeevents
 frozenlist==1.8.0
     # via
