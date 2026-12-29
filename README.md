@@ -122,6 +122,11 @@ kubectl delete deployment demoapp -n kubeevent
 ![Deployment Dashboard](screenshots/deployment-dashboard.png)
 ![Pod Dashboard](screenshots/pod-dashboard.png)
 
+## update vendored files
+Pico CSS lives in `static/vendor/`, the version is recorded in `static/vendor/VERSIONS`.
+`./vendorupdate.sh` fetches the latest release from the npm registry and verifies its sha512 checksum,
+`./vendorupdate.sh --check` only reports whether a newer version exists.
+
 ## Docker build
 ```bash 
 docker build -t kubeevent .
