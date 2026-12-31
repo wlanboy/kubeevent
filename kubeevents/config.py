@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
-    # Basic Auth für UI und API, aktiv wenn beide Werte gesetzt sind. /healthz, /readyz und /metrics bleiben offen.
+    # Basic Auth für UI und API, aktiv wenn beide Werte gesetzt sind. Offene Pfade: auth.PUBLIC_PATHS
     basic_auth_user: str = ""
     # bcrypt-Hash des Passworts, erzeugt mit `uv run python -m kubeevents.auth` oder `htpasswd -nbBC 12 user pw`
     basic_auth_password_hash: str = ""

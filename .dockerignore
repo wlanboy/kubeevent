@@ -10,7 +10,6 @@
 .mypy_cache/
 tests/
 *-chart/
-kubectl/
 Grafana_Dashboards/
 screenshots/
 data/

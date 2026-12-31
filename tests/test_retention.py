@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from prometheus_client import REGISTRY
 from sqlalchemy import text
@@ -6,6 +6,7 @@ from sqlmodel import Session
 
 from kubeevents import metrics
 from kubeevents.db import get_engine
+from kubeevents.models import utc_now_naive
 from kubeevents.retention import delete_old_events
 from kubeevents.store import save_events
 from kubeevents.watcher import to_record
@@ -15,7 +16,7 @@ from .conftest import make_event
 
 def test_delete_old_events() -> None:
     save_events([to_record(make_event(uid="old")), to_record(make_event(uid="new"))])
-    old = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=10)
+    old = utc_now_naive() - timedelta(days=10)
     with Session(get_engine()) as session:
         session.execute(
             text("UPDATE k8sevent SET created_at = :ts WHERE uid = 'old'"), {"ts": old.strftime("%Y-%m-%d %H:%M:%S")}

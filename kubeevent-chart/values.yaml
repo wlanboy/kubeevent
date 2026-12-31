@@ -102,7 +102,7 @@ certManager:
     name: "local-ca-issuer"
 
 # HTTP Basic Auth für UI und API (BASIC_AUTH_USER, BASIC_AUTH_PASSWORD_HASH).
-# /healthz, /readyz und /metrics bleiben offen, Probes und Prometheus brauchen keine Zugangsdaten.
+# Probes und Prometheus brauchen keine Zugangsdaten, die offenen Pfade stehen in PUBLIC_PATHS (kubeevents/auth.py).
 basicAuth:
   enabled: false
   username: admin

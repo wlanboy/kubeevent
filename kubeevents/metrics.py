@@ -32,7 +32,7 @@ events_by_involved = Counter(
 
 events_by_component = Counter("kubeevents_component_total", "Events by reporting component", ["component"])
 
-events_by_node = Counter("kubeevents_node_total", "Events by node/host", ["host"])
+events_by_host = Counter("kubeevents_node_total", "Events by node/host", ["host"])
 
 events_by_deployment = Counter(
     "kubeevents_deployment_total", "Events by deployment", ["namespace", "deployment", "type"]
@@ -54,7 +54,7 @@ events_by_daemonset = Counter("kubeevents_daemonset_total", "Events by daemonset
 
 events_by_pvc = Counter("kubeevents_pvc_total", "Events by persistentvolumeclaim", ["namespace", "pvc", "type"])
 
-events_by_node_events = Counter("kubeevents_node_events_total", "Events by node", ["node", "type", "reason"])
+events_by_node_object = Counter("kubeevents_node_events_total", "Events by node", ["node", "type", "reason"])
 
 watch_errors = Counter("kubeevents_watch_errors_total", "Number of watch errors")
 
@@ -105,12 +105,17 @@ def record_event(ev: K8sEvent) -> None:
     if component != UNKNOWN:
         _inc(events_by_component, component)
     if host != UNKNOWN:
-        _inc(events_by_node, host)
+        _inc(events_by_host, host)
 
+    _record_involved_kind(namespace, event_type, kind, involved_name, reason)
+
+
+def _record_involved_kind(namespace: str, event_type: str, kind: str, involved_name: str, reason: str) -> None:
+    """Zählt die Metriken, die es nur für bestimmte Arten von Objekten gibt."""
     if kind == "Pod":
         _inc(events_by_pod, namespace, involved_name, event_type)
     elif kind == "Node":
-        _inc(events_by_node_events, involved_name, event_type, reason)
+        _inc(events_by_node_object, involved_name, event_type, reason)
     elif counter := _KIND_COUNTERS.get(kind):
         _inc(counter, namespace, involved_name, event_type)
 

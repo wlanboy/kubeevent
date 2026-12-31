@@ -18,6 +18,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 # Probes, Prometheus-Scrape, Favicon und llms.txt laufen ohne Zugangsdaten
 PUBLIC_PATHS = frozenset({"/healthz", "/readyz", "/metrics", "/favicon.ico", "/static/favicon.svg", "/llms.txt"})
 
+REALM = "kubeevents"
+
 # Kosten für neu erzeugte Hashes
 BCRYPT_ROUNDS = 12
 
@@ -38,11 +40,11 @@ class BasicAuthMiddleware:
     Die Prüfung läuft in einem Thread, damit sie den Event-Loop nicht blockiert.
     """
 
-    def __init__(self, app: ASGIApp, username: str, password_hash: str, realm: str = "kubeevents") -> None:
+    def __init__(self, app: ASGIApp, username: str, password_hash: str) -> None:
         self.app = app
         self.username = username.encode()
         self.password_hash = password_hash.encode()
-        self.challenge = f'Basic realm="{realm}", charset="UTF-8"'
+        self.challenge = f'Basic realm="{REALM}", charset="UTF-8"'
         self.verified: set[bytes] = set()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:

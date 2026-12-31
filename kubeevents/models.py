@@ -1,9 +1,14 @@
 """Tabelle für Kubernetes Events."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Index, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
+
+
+def utc_now_naive() -> datetime:
+    """Jetzt als naive UTC, so wie SQLite created_at speichert."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class K8sEvent(SQLModel, table=True):

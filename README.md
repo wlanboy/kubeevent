@@ -79,7 +79,7 @@ the code is in `kubeevents/config.py`.
 | `WATCH_TIMEOUT_SECONDS` | `300` | The API server ends a watch after this time, the watcher reconnects |
 | `LOG_LEVEL` | `INFO` | Log level |
 | `BASIC_AUTH_USER` | | User for HTTP Basic Auth. Auth is active when user and hash are set |
-| `BASIC_AUTH_PASSWORD_HASH` | | bcrypt hash of the password. `/healthz`, `/readyz`, `/metrics` and `/llms.txt` stay open |
+| `BASIC_AUTH_PASSWORD_HASH` | | bcrypt hash of the password. Open paths: see `PUBLIC_PATHS` in `kubeevents/auth.py` |
 | `HOST`, `PORT`, `RELOAD` | `0.0.0.0`, `8001`, `false` | Only used when starting with `uv run main.py` |
 
 ## basic auth
@@ -104,6 +104,14 @@ curl -fsSL https://raw.githubusercontent.com/metalbear-co/mirrord/main/scripts/i
 POD=$(kubectl get pod -n kubeevent -l app=kubeevent -o jsonpath='{.items[0].metadata.name}')
 
 mirrord exec -t pod/$POD -n kubeevent  -- uv run uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+```
+
+## RBAC without Helm install
+The chart is the only source for the RBAC roles. To apply just ServiceAccount, Roles and RoleBindings,
+render them from the chart (namespaces come from `watchNamespaces`):
+```bash
+helm template kubeevent kubeevent-chart -n kubeevent \
+  -s templates/serviceaccount.yaml -s templates/rbac.yaml | kubectl apply -f -
 ```
 
 ## create events

@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,10 +13,11 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, StreamingResp
 from fastapi.templating import Jinja2Templates
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, generate_latest
 from sqlalchemy import ColumnElement, column, or_, table, text
+from sqlalchemy import select as sa_select
 from sqlmodel import Session, col, func, select
 
-from kubeevents.db import FTS_TABLE, get_engine, get_session
-from kubeevents.models import K8sEvent
+from kubeevents.db import FTS_COLUMNS, FTS_TABLE, get_engine, get_session
+from kubeevents.models import K8sEvent, utc_now_naive
 from kubeevents.runtime import Runtime
 from kubeevents.schemas import (
     EventOut,
@@ -46,6 +47,7 @@ STREAM_RETRY_MS = 3000
 MIN_FULLTEXT_LENGTH = 3
 
 _fts = table(FTS_TABLE, column("rowid"))
+_NEWEST_FIRST = (col(K8sEvent.created_at).desc(), col(K8sEvent.id).desc())
 
 
 def to_db_time(value: datetime) -> datetime:
@@ -55,10 +57,6 @@ def to_db_time(value: datetime) -> datetime:
     return value
 
 
-def utc_now_naive() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
-
-
 def _text_filter(q: str) -> ColumnElement[bool]:
     if len(q) >= MIN_FULLTEXT_LENGTH:
         phrase = '"' + q.replace('"', '""') + '"'
@@ -66,17 +64,7 @@ def _text_filter(q: str) -> ColumnElement[bool]:
         return col(K8sEvent.id).in_(matches)
 
     like = f"%{q}%"
-    return or_(
-        col(K8sEvent.message).ilike(like),
-        col(K8sEvent.name).ilike(like),
-        col(K8sEvent.involved_name).ilike(like),
-        col(K8sEvent.involved_kind).ilike(like),
-        col(K8sEvent.namespace).ilike(like),
-        col(K8sEvent.reason).ilike(like),
-        col(K8sEvent.type).ilike(like),
-        col(K8sEvent.component).ilike(like),
-        col(K8sEvent.host).ilike(like),
-    )
+    return or_(*(col(getattr(K8sEvent, name)).ilike(like) for name in FTS_COLUMNS))
 
 
 # Browser fragen /favicon.ico auch ohne <link rel="icon"> ab, etwa bei direkt geöffneten API-URLs
@@ -135,11 +123,7 @@ def search_events(
 
     total = session.exec(select(func.count()).select_from(stmt.subquery())).one()
 
-    stmt = (
-        stmt.order_by(col(K8sEvent.created_at).desc(), col(K8sEvent.id).desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
+    stmt = stmt.order_by(*_NEWEST_FIRST).offset((page - 1) * page_size).limit(page_size)
 
     return SearchResult(
         items=[EventOut.model_validate(ev) for ev in session.exec(stmt).all()],
@@ -163,6 +147,26 @@ def event_facets(session: Session = Depends(get_session)) -> Facets:
     return Facets(namespaces=list(namespaces), kinds=[k for k in kinds if k is not None])
 
 
+def _top_warnings(session: Session, since: datetime, top: int, *group_by: Any) -> Sequence[Any]:
+    """Die häufigsten Werte der Spalten group_by unter den Warnungen seit since, je Zeile (*Werte, Anzahl)."""
+    count = func.count().label("count")
+    stmt = (
+        sa_select(*group_by, count)
+        .where(col(K8sEvent.created_at) >= since, col(K8sEvent.type) == "Warning")
+        .group_by(*group_by)
+        .order_by(count.desc())
+        .limit(top)
+    )
+    return session.execute(stmt).all()
+
+
+def _watcher_stats() -> WatcherStats:
+    return WatcherStats(
+        restarts=int(REGISTRY.get_sample_value("kubeevents_watch_restarts_total") or 0),
+        errors=int(REGISTRY.get_sample_value("kubeevents_watch_errors_total") or 0),
+    )
+
+
 @router.get("/events/stats")
 def event_stats(
     hours: int = Query(24, ge=1, le=24 * 7),
@@ -172,36 +176,16 @@ def event_stats(
     """Kennzahlen aus der Datenbank für das gewählte Zeitfenster."""
     since = utc_now_naive() - timedelta(hours=hours)
     in_window = col(K8sEvent.created_at) >= since
-    is_warning = col(K8sEvent.type) == "Warning"
-    count = func.count().label("count")
 
-    by_type = session.exec(select(K8sEvent.type, count).where(in_window).group_by(col(K8sEvent.type))).all()
-
+    by_type = session.exec(select(K8sEvent.type, func.count()).where(in_window).group_by(col(K8sEvent.type))).all()
     namespaces = session.exec(select(func.count(func.distinct(col(K8sEvent.namespace)))).where(in_window)).one()
 
-    top_namespaces = session.exec(
-        select(K8sEvent.namespace, count)
-        .where(in_window, is_warning)
-        .group_by(col(K8sEvent.namespace))
-        .order_by(count.desc())
-        .limit(top)
-    ).all()
-
-    top_reasons = session.exec(
-        select(K8sEvent.reason, count)
-        .where(in_window, is_warning)
-        .group_by(col(K8sEvent.reason))
-        .order_by(count.desc())
-        .limit(top)
-    ).all()
-
-    top_objects = session.exec(
-        select(K8sEvent.namespace, K8sEvent.involved_kind, K8sEvent.involved_name, count)
-        .where(in_window, is_warning)
-        .group_by(col(K8sEvent.namespace), col(K8sEvent.involved_kind), col(K8sEvent.involved_name))
-        .order_by(count.desc())
-        .limit(top)
-    ).all()
+    namespace, reason = col(K8sEvent.namespace), col(K8sEvent.reason)
+    top_namespaces = _top_warnings(session, since, top, namespace)
+    top_reasons = _top_warnings(session, since, top, reason)
+    top_objects = _top_warnings(
+        session, since, top, namespace, col(K8sEvent.involved_kind), col(K8sEvent.involved_name)
+    )
 
     type_counts = {t or "Unknown": c for t, c in by_type}
 
@@ -213,17 +197,14 @@ def event_stats(
         top_warning_namespaces=[NamespaceCount(namespace=ns, count=c) for ns, c in top_namespaces],
         top_warning_reasons=[ReasonCount(reason=r, count=c) for r, c in top_reasons],
         top_warning_objects=[ObjectCount(namespace=ns, kind=k, name=n, count=c) for ns, k, n, c in top_objects],
-        watcher=WatcherStats(
-            restarts=int(REGISTRY.get_sample_value("kubeevents_watch_restarts_total") or 0),
-            errors=int(REGISTRY.get_sample_value("kubeevents_watch_errors_total") or 0),
-        ),
+        watcher=_watcher_stats(),
     )
 
 
 def _fetch_latest(limit: int) -> tuple[list[EventOut], int]:
     """Letzte Events nach Eingang plus höchste ID als Startpunkt für Deltas."""
     with Session(get_engine()) as session:
-        stmt = select(K8sEvent).order_by(col(K8sEvent.created_at).desc(), col(K8sEvent.id).desc()).limit(limit)
+        stmt = select(K8sEvent).order_by(*_NEWEST_FIRST).limit(limit)
         events = [EventOut.model_validate(ev) for ev in session.exec(stmt).all()]
         max_id = session.exec(select(func.max(K8sEvent.id))).one() or 0
         return events, max_id

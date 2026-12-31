@@ -16,6 +16,7 @@ from kubeevents import api, health
 from kubeevents.auth import BasicAuthMiddleware
 from kubeevents.config import Settings, get_settings
 from kubeevents.db import init_db
+from kubeevents.metrics import watch_restarts
 from kubeevents.retention import retention_worker
 from kubeevents.runtime import Runtime, supervise
 from kubeevents.store import db_worker
@@ -59,7 +60,7 @@ async def run_background(runtime: Runtime, settings: Settings) -> None:
         )
         for ns in namespaces:
             tg.create_task(
-                supervise(f"watcher_{ns}", lambda ns=ns: make_watcher(ns).run(), runtime.stop),
+                supervise(f"watcher_{ns}", lambda ns=ns: make_watcher(ns).run(), runtime.stop, watch_restarts.inc),
                 name=f"watcher_{ns}",
             )
         tg.create_task(

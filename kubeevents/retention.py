@@ -3,14 +3,14 @@
 import asyncio
 import logging
 from contextlib import suppress
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlmodel import Session, col, delete
 
 from kubeevents import metrics
 from kubeevents.config import Settings
 from kubeevents.db import get_engine
-from kubeevents.models import K8sEvent
+from kubeevents.models import K8sEvent, utc_now_naive
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ RETENTION_INTERVAL_SECONDS = 3600
 
 def delete_old_events(retention_days: int) -> int:
     """Löscht Events, die vor mehr als retention_days Tagen gespeichert wurden. Gibt deren Anzahl zurück."""
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
+    cutoff = utc_now_naive() - timedelta(days=retention_days)
     with Session(get_engine()) as session:
         result = session.exec(delete(K8sEvent).where(col(K8sEvent.created_at) < cutoff))
         session.commit()
