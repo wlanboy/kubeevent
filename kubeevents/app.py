@@ -5,6 +5,7 @@ import logging
 import signal
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from types import FrameType
 from typing import Any
 
@@ -28,12 +29,23 @@ logger = logging.getLogger(__name__)
 SHUTDOWN_TIMEOUT_SECONDS = 5
 
 
-class RevalidatingStaticFiles(StaticFiles):
-    """StaticFiles mit Cache-Control: no-cache: der Browser fragt per ETag nach, 304 wenn unverändert."""
+class CachedStaticFiles(StaticFiles):
+    """index.html prüft der Browser per ETag, alles andere gilt max_age Sekunden.
 
-    def file_response(self, *args, **kwargs) -> Response:
-        response = super().file_response(*args, **kwargs)
-        response.headers["Cache-Control"] = "no-cache"
+    public ist nötig, weil der Browser Antworten auf Anfragen mit Authorization-Header sonst nicht speichert.
+    max_age=0 schaltet das Caching ab, dann gilt überall no-cache.
+    """
+
+    def __init__(self, *args: Any, max_age: int = 300, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.max_age = max_age
+
+    def file_response(self, full_path: Any, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(full_path, *args, **kwargs)
+        if self.max_age > 0 and Path(str(full_path)).name != "index.html":
+            response.headers["Cache-Control"] = f"max-age={self.max_age}, public"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
 
@@ -139,7 +151,11 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
         logger.info("Basic auth enabled for user %s", settings.basic_auth_user)
     # Als letzte Middleware die äußerste; text/event-stream (SSE) lässt GZipMiddleware unkomprimiert
     app.add_middleware(GZipMiddleware, minimum_size=1000)
-    app.mount("/static", RevalidatingStaticFiles(directory=api.BASE_DIR / "static"), name="static")
+    app.mount(
+        "/static",
+        CachedStaticFiles(directory=api.BASE_DIR / "static", max_age=settings.static_max_age),
+        name="static",
+    )
     app.include_router(health.router)
     app.include_router(api.router)
     return app

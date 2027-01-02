@@ -77,10 +77,16 @@ the code is in `kubeevents/config.py`.
 | `BATCH_MAX_SIZE` | `500` | Maximum batch size of the DB worker (at most 2000) |
 | `BATCH_MAX_DELAY` | `0.2` | Maximum time in seconds the DB worker collects a batch |
 | `WATCH_TIMEOUT_SECONDS` | `300` | The API server ends a watch after this time, the watcher reconnects |
+| `STATIC_MAX_AGE` | `300` | Browser cache in seconds for JS, CSS and favicon under `/static`, `0` = `no-cache` everywhere |
 | `LOG_LEVEL` | `INFO` | Log level |
 | `BASIC_AUTH_USER` | | User for HTTP Basic Auth. Auth is active when user and hash are set |
 | `BASIC_AUTH_PASSWORD_HASH` | | bcrypt hash of the password. Open paths: see `PUBLIC_PATHS` in `kubeevents/auth.py` |
 | `HOST`, `PORT`, `RELOAD` | `0.0.0.0`, `8001`, `false` | Only used when starting with `uv run main.py` |
+
+## static files
+`index.html` is sent with `no-cache` and an ETag. All other files under `/static` get
+`Cache-Control: max-age=300, public`, so the browser does not ask for every module again, even with Basic Auth.
+Without a hash in the file name, a new version applies only after the time has passed or with Ctrl+F5.
 
 ## basic auth
 Create the hash with `uv run python -m kubeevents.auth` (asks for the password) or with

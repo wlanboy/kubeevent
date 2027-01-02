@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # Nach dieser Zeit beendet der API-Server einen Watch, der Watcher verbindet sich neu
     watch_timeout_seconds: int = Field(default=300, ge=10)
 
+    # Browser-Cache in Sekunden für JS, CSS und Favicon unter /static, 0 = überall no-cache. index.html bleibt no-cache
+    static_max_age: int = Field(default=300, ge=0)
+
     log_level: str = "INFO"
 
     # Basic Auth für UI und API, aktiv wenn beide Werte gesetzt sind. Offene Pfade: auth.PUBLIC_PATHS

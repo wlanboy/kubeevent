@@ -2,11 +2,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlmodel import Session
 
 from kubeevents import health
+from kubeevents.app import CachedStaticFiles
+from kubeevents.config import get_settings
 from kubeevents.db import get_engine
 from kubeevents.store import save_events
 from kubeevents.watcher import to_record
@@ -126,11 +129,39 @@ def test_llms_txt(client: TestClient) -> None:
     assert "/events/search" in response.text
 
 
-@pytest.mark.parametrize("path", ["/", "/static/app.js", "/static/style.css"])
-def test_no_cache(client: TestClient, path: str) -> None:
-    response = client.get(path)
+def test_index_no_cache(client: TestClient) -> None:
+    response = client.get("/")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.parametrize("path", ["/static/app.js", "/static/style.css", "/static/favicon.svg"])
+def test_static_cached(client: TestClient, path: str) -> None:
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "max-age=300, public"
+
+
+def test_static_index_html_no_cache(client: TestClient, tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<p>x</p>")
+    app = FastAPI()
+    app.mount("/s", CachedStaticFiles(directory=tmp_path, max_age=300))
+    response = TestClient(app).get("/s/index.html")
+    assert response.headers["cache-control"] == "no-cache"
+    assert "etag" in response.headers
+
+
+def test_api_has_no_static_cache_header(client: TestClient) -> None:
+    assert "max-age" not in client.get("/healthz").headers.get("cache-control", "")
+
+
+def test_static_max_age_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    from kubeevents.app import create_app
+
+    monkeypatch.setenv("STATIC_MAX_AGE", "0")
+    get_settings.cache_clear()
+    with TestClient(create_app(get_settings(), background=False)) as zero_client:
+        assert zero_client.get("/static/app.js").headers["cache-control"] == "no-cache"
 
 
 def test_static_etag_revalidation(client: TestClient) -> None:

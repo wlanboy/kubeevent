@@ -141,5 +141,7 @@ config:
   batchMaxDelay: 0.2
   # Nach dieser Zeit beendet der API-Server einen Watch, der Watcher verbindet sich neu (WATCH_TIMEOUT_SECONDS)
   watchTimeoutSeconds: 300
+  # Browser-Cache in Sekunden für JS, CSS und Favicon, 0 = überall no-cache (STATIC_MAX_AGE)
+  staticMaxAge: 300
   # DEBUG, INFO, WARNING oder ERROR (LOG_LEVEL)
   logLevel: INFO
